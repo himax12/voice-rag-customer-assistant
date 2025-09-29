@@ -1,0 +1,21 @@
+[project]
+name = "voice-rag-assistant"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Himanshu Gupta",email = "ghimax23@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "streamlit-webrtc (>=0.63.4,<0.64.0)",
+    "speechrecognition (>=3.14.3,<4.0.0)",
+    "gtts (>=2.5.4,<3.0.0)",
+    "pydub (>=0.25.1,<0.26.0)",
+    "streamlit-mic-recorder (>=0.0.8,<0.0.9)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
