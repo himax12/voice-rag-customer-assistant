@@ -1,118 +1,103 @@
 import streamlit as st
+import requests
+import uuid  # Import the uuid library to generate session IDs
 from streamlit_mic_recorder import mic_recorder
 import speech_recognition as sr
 from gtts import gTTS
 import io
 import base64
-from pydub import AudioSegment # Import pydub
+from pydub import AudioSegment
 
-# --- PAGE CONFIGURATION ---
-st.set_page_config(
-    page_title="Voice RAG Assistant",
-    page_icon="🎙️",
-    layout="centered"
-)
+# --- CONFIGURATION & SESSION MANAGEMENT ---
 
-# --- STATE MANAGEMENT ---
-if 'history' not in st.session_state:
-    st.session_state.history = []
-if 'user_text' not in st.session_state:
-    st.session_state.user_text = ""
+FASTAPI_URL = "http://127.0.0.1:8000/chat" 
 
-# --- CORE FUNCTIONS ---
+# Generate a unique ID for the session if it doesn't exist
+if 'session_id' not in st.session_state:
+    st.session_state.session_id = str(uuid.uuid4())
+
+# --- API COMMUNICATION ---
+def get_rag_response_from_api(question: str, session_id: str):
+    """Sends a question and session_id to the FastAPI backend."""
+    try:
+        # Send the session_id in the request payload
+        response = requests.post(FASTAPI_URL, json={"question": question, "session_id": session_id})
+        response.raise_for_status()
+        return response.json().get("answer", "Sorry, I couldn't get a valid response.")
+    except requests.exceptions.RequestException as e:
+        st.error(f"Could not connect to the backend: {e}")
+        return "Error: Could not reach the backend service. Please ensure it is running."
+
+# --- AUDIO & STYLING FUNCTIONS (No changes here) ---
+def load_css(file_name):
+    try:
+        with open(file_name) as f:
+            st.markdown(f'<style>{f.read()}</style>', unsafe_allow_html=True)
+    except FileNotFoundError:
+        st.warning(f"CSS file not found: {file_name}. Using default styles.")
 
 def transcribe_audio(audio_bytes):
-    """
-    Transcribes audio bytes into text using Google's speech recognition.
-    This function now includes an audio conversion step using pydub.
-    """
-    if not audio_bytes:
-        return ""
-    
+    if not audio_bytes: return ""
     r = sr.Recognizer()
     try:
-        # --- NEW CONVERSION STEP ---
-        # 1. Load the audio data from bytes
         audio_segment = AudioSegment.from_file(io.BytesIO(audio_bytes))
-        
-        # 2. Export the audio to WAV format in memory
         wav_buffer = io.BytesIO()
         audio_segment.export(wav_buffer, format="wav")
         wav_buffer.seek(0)
-        # --- END OF CONVERSION STEP ---
-
-        # Use the converted WAV data with SpeechRecognition
         with sr.AudioFile(wav_buffer) as source:
             audio_data = r.record(source)
-            
         text = r.recognize_google(audio_data)
         return text
-    except sr.UnknownValueError:
+    except Exception:
         return "Could not understand audio. Please try again."
-    except sr.RequestError as e:
-        return f"API Error: {e}"
-    except Exception as e:
-        st.error(f"An unexpected error occurred during transcription: {e}")
-        return ""
 
 def text_to_speech_autoplay(text):
-    """
-    Converts text to speech and returns an HTML audio player that autoplays.
-    """
-    if not text:
+    if not text: return ""
+    try:
+        tts = gTTS(text=text, lang='en')
+        audio_fp = io.BytesIO()
+        tts.write_to_fp(audio_fp)
+        audio_fp.seek(0)
+        audio_base64 = base64.b64encode(audio_fp.read()).decode('utf-8')
+        audio_html = f"""<audio autoplay><source src="data:audio/mp3;base64,{audio_base64}" type="audio/mpeg"></audio>"""
+        return audio_html
+    except Exception as e:
+        st.error(f"Error generating speech: {e}")
         return ""
-        
-    tts = gTTS(text=text, lang='en')
-    audio_fp = io.BytesIO()
-    tts.write_to_fp(audio_fp)
-    audio_fp.seek(0)
-    
-    audio_base64 = base64.b64encode(audio_fp.read()).decode('utf-8')
-    
-    audio_html = f"""
-        <audio autoplay>
-            <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mpeg">
-        </audio>
-    """
-    return audio_html
 
-# --- UI LAYOUT ---
+# --- MAIN UI LAYOUT ---
+st.set_page_config(page_title="Voice RAG Assistant", page_icon="🎙️", layout="centered")
+load_css("style.css")
+
+if 'history' not in st.session_state:
+    st.session_state.history = []
+
 st.title("🎙️ Voice RAG Customer Care Assistant")
+st.write("I am an AI assistant. Ask me anything about our company policies!")
 
-st.write(
-    "Welcome! Press the microphone to start speaking. I'll transcribe your words and provide a spoken response."
-)
-
-# Display conversation history
 for user_msg, bot_msg in st.session_state.history:
     st.chat_message("user").write(user_msg)
     st.chat_message("assistant").write(bot_msg)
 
-# Microphone recorder widget
 st.write("---")
-st.write("**Start Speaking:**")
-audio_info = mic_recorder(
-    start_prompt="Click to speak",
-    stop_prompt="Click to stop",
-    just_once=True,
+audio_info = mic_recorder(start_prompt="Click to speak", stop_prompt="Click to stop", just_once=True, key='mic')
 
-    key='mic'
-)
-
-# Process the recorded audio
 if audio_info and audio_info['bytes']:
-    st.session_state.user_text = transcribe_audio(audio_info['bytes'])
+    user_text = transcribe_audio(audio_info['bytes'])
     
-    if st.session_state.user_text:
-        st.chat_message("user").write(st.session_state.user_text)
+    if user_text and (not st.session_state.history or st.session_state.history[-1][0] != user_text):
+        st.chat_message("user").write(user_text)
         
-        # --- PLACEHOLDER RESPONSE ---
-        bot_response = f"I heard you say: '{st.session_state.user_text}'. I am still learning how to respond intelligently."
+        with st.spinner("Thinking..."):
+            # Pass the session_id to the API call
+            bot_response = get_rag_response_from_api(user_text, st.session_state.session_id)
         
         st.chat_message("assistant").write(bot_response)
         
         audio_player_html = text_to_speech_autoplay(bot_response)
         st.components.v1.html(audio_player_html, height=0)
         
-        st.session_state.history.append((st.session_state.user_text, bot_response))
-        st.rerun()
+        st.session_state.history.append((user_text, bot_response))
+        # The st.rerun() call was removed from here to fix the duplicate key error.
+        # Streamlit will automatically rerun the script after the mic_recorder gets a value.
+

@@ -1,0 +1,6 @@
+[theme]
+primaryColor="#4a90e2" # Accent blue
+backgroundColor="#0f172a" # Deep slate
+secondaryBackgroundColor="#1e293b"
+textColor="#ffffff" # Soft white
+font="sans serif"
