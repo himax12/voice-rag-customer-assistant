@@ -1,93 +1,122 @@
-Voice RAG Customer Care Assistant
-This project is a sophisticated, voice-enabled AI customer care assistant. It uses a stateful, graph-based Retrieval-Augmented Generation (RAG) pipeline to provide accurate, context-aware answers from a local knowledge base. The application features a decoupled architecture with a FastAPI backend for AI processing and a Streamlit frontend for user interaction.
+# Voice RAG Customer Care Assistant
 
-✨ Key Features
-Real-Time Voice Interface: Users can ask questions naturally by speaking, with real-time Speech-to-Text (STT) and Text-to-Speech (TTS) capabilities.
+A voice-enabled, privacy-first customer support assistant that answers questions from your **local** documentation using a **stateful Retrieval-Augmented Generation (RAG)** workflow.
 
-Stateful Conversations: The assistant remembers the context of the conversation, allowing for natural follow-up questions.
+- **Voice in / voice out**: real-time Speech-to-Text (STT) and Text-to-Speech (TTS)
+- **Grounded answers**: retrieval over your curated Markdown knowledge base (no free-form hallucinations)
+- **Conversation memory**: session-based, stateful dialogue for natural follow-ups
+- **Modular agent graph**: implemented with LangGraph for clarity and extensibility
+- **Decoupled architecture**: FastAPI backend + Streamlit frontend
 
-Retrieval-Augmented Generation (RAG): The AI answers questions based on a secure, local set of documents, ensuring responses are factual and grounded in your provided information. It will not hallucinate answers.
+---
 
-Modular Graph-Based AI: The core logic is built with LangGraph, creating a modular and extensible agent that is easy to debug and upgrade.
+## Architecture
 
-Decoupled Architecture: A robust FastAPI backend handles all AI processing, while a lightweight Streamlit frontend manages the user interface, creating a scalable and maintainable system.
+**Client–server flow**
 
-Local & Private: The entire pipeline, including the Large Language Model (google/flan-t5-large), runs locally, ensuring data privacy.
+1. **Streamlit (Frontend)**
+   - Records microphone input
+   - Runs STT
+   - Sends text + `session_id` to the backend
+2. **FastAPI (Backend)**
+   - Executes the LangGraph RAG agent
+   - Retrieves relevant context from a FAISS vector store
+   - Generates an answer with the LLM using retrieved docs + chat history
+3. **Streamlit (Frontend)**
+   - Plays the response with TTS
 
-🏗️ Architecture Overview
-The application follows a client-server model. The user interacts with the Streamlit frontend, which captures their voice, sends the transcribed text to the backend, and plays the audio response. The FastAPI backend manages the stateful RAG agent built with LangGraph.
+```
+User voice
+  -> Streamlit (STT)
+  -> FastAPI /chat (session_id)
+  -> LangGraph agent
+       - Retrieve (FAISS)
+       - Generate (LLM + history + docs)
+  -> Streamlit (TTS)
+```
 
-Data Flow:
+---
 
-User Voice 🎤
-┃
-┣━━> 1. Streamlit Frontend (Speech-to-Text)
-┃
-┣━━> 2. FastAPI Backend (/chat endpoint with session_id)
-┃
-┣━━> 3. LangGraph Agent Execution
-┃ ┃
-┃ ┣━━> 3a. Retrieve Node (Finds relevant docs from FAISS Vector Store)
-┃ ┃
-┃ ┗━━> 3b. Generate Node (LLM creates an answer using docs & chat history)
-┃
-┣━━> 4. FastAPI sends response back to Streamlit
-┃
-┗━━> 5. Streamlit Frontend (Text-to-Speech) 🔊
+## Tech Stack
 
-🛠️ Tech Stack
-Backend: FastAPI, LangGraph, LangChain, Transformers, FAISS, Uvicorn
+- **Backend**: FastAPI, LangGraph, LangChain, Transformers, FAISS, Uvicorn
+- **Frontend**: Streamlit, streamlit-mic-recorder, PyDub
+- **Runtime**: Python 3.13+
+- **Dependencies**: Poetry
 
-Frontend: Streamlit, Streamlit-Mic-Recorder, PyDub
+---
 
-Core: Python 3.13+, Poetry for dependency management
+## Repository Layout
 
-🚀 Getting Started
+```
+.
+├── .streamlit/            # Streamlit theme configuration
+├── knowledge_base/        # Your Markdown documents (.md)
+├── src/voice_rag_assistant/
+│   ├── __init__.py
+│   ├── main.py            # FastAPI server
+│   ├── rag_graph.py       # Stateful LangGraph agent
+│   └── rag_pipeline.py    # RAG building blocks (models, prompts)
+├── Home.py                # Streamlit app
+├── style.css              # Custom frontend styling
+├── pyproject.toml
+└── README.md
+```
 
-1. Project Structure
-   voice-rag-assistant/
-   ├── .streamlit/
-   │ └── config.toml # Streamlit theme configuration
-   ├── knowledge_base/ # Your markdown documents go here
-   ├── src/
-   │ └── voice_rag_assistant/
-   │ ├── **init**.py
-   │ ├── main.py # FastAPI server logic
-   │ ├── rag_graph.py # Stateful LangGraph agent
-   │ └── rag_pipeline.py # RAG building blocks (models, prompts)
-   ├── .gitignore
-   ├── Home.py # Streamlit frontend application
-   ├── poetry.lock
-   ├── pyproject.toml # Project dependencies
-   ├── README.md # This file
-   └── style.css # Custom CSS for the frontend
+---
 
-2. Installation
-   First, ensure you have Python 3.13+ and Poetry installed.
+## Getting Started
 
-# 1. Clone this repository
+### Prerequisites
 
-git clone <your-repo-url>
-cd voice-rag-assistant
+- Python **3.13+**
+- [Poetry](https://python-poetry.org/) installed
 
-# 2. Install all project dependencies
+### Installation
 
+```bash
+git clone https://github.com/himax12/voice-rag-customer-assistant.git
+cd voice-rag-customer-assistant
 poetry install
+```
 
-3. Populate Knowledge Base
-   Add your custom .md documentation files into the knowledge_base/ directory. The RAG agent will automatically load and process them on startup.
+### Add your knowledge base
 
-4. How to Run
-   The application requires two separate terminals to run the backend and frontend simultaneously.
+Place your `.md` files in `knowledge_base/`. The RAG pipeline loads and indexes these documents on startup.
 
-Terminal 1: Start the Backend
+### Run the app
 
+You’ll run backend and frontend in separate terminals.
+
+**Terminal 1 — Backend**
+
+```bash
 poetry run start-backend
+```
 
-Wait for the log message ✅ Stateful RAG Agent is ready. before proceeding.
+Wait for the log message indicating the agent is ready (e.g., *“Stateful RAG Agent is ready”*).
 
-Terminal 2: Start the Frontend
+**Terminal 2 — Frontend**
 
+```bash
 poetry run streamlit run Home.py
+```
 
-The application will open in your web browser, ready to use.
+Open the printed Streamlit URL in your browser and start asking questions by voice.
+
+---
+
+## Configuration
+
+Copy the example env file and update values as needed:
+
+```bash
+cp .env.example .env
+```
+
+---
+
+## Notes
+
+- For best retrieval quality, keep knowledge base documents concise and well-structured.
+- If you change documents in `knowledge_base/`, restart the backend to rebuild the index.
