@@ -49,12 +49,11 @@ def generate_answer(state: AgentState):
     # We now format the chat history before passing it to the model.
     formatted_history = format_chat_history(chat_history)
     
-    result = rag_chain.invoke({
+    generation = rag_chain.invoke({
         "question": question,
         "context": "\n\n".join(documents),
         "chat_history": formatted_history # Pass the clean, formatted string
     })
-    generation = result['text']
     # --- END OF FIX ---
     
     return {"generation": generation}

@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "c:\Users\ghima\OneDrive\Documents\Desktop\]work\OPENSOURCE\voice-rag-customer-assistant\src\test_error.py", line 6, in <module>
+    setup_stateful_rag()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "c:\Users\ghima\OneDrive\Documents\Desktop\]work\OPENSOURCE\voice-rag-customer-assistant\src\voice_rag_assistant\rag_graph.py", line 85, in setup_stateful_rag
+    rag_chain = create_rag_chain(vector_store)
+  File "c:\Users\ghima\OneDrive\Documents\Desktop\]work\OPENSOURCE\voice-rag-customer-assistant\src\voice_rag_assistant\rag_pipeline.py", line 35, in create_rag_chain
+    model = AutoModelForSeq2SeqLM.from_pretrained(model_id)
+  File "C:\Users\ghima\OneDrive\Documents\Desktop\]work\OPENSOURCE\voice-rag-customer-assistant\.venv\Lib\site-packages\transformers\models\auto\auto_factory.py", line 374, in from_pretrained
+    return model_class.from_pretrained(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        pretrained_model_name_or_path, *model_args, config=config, **hub_kwargs, **kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\ghima\OneDrive\Documents\Desktop\]work\OPENSOURCE\voice-rag-customer-assistant\.venv\Lib\site-packages\transformers\modeling_utils.py", line 4085, in from_pretrained
+    config, dtype = _get_dtype(
+                    ~~~~~~~~~~^
+        dtype, checkpoint_files, config, sharded_metadata, state_dict, weights_only, hf_quantizer
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\ghima\OneDrive\Documents\Desktop\]work\OPENSOURCE\voice-rag-customer-assistant\.venv\Lib\site-packages\transformers\modeling_utils.py", line 786, in _get_dtype
+    state_dict = load_state_dict(
+        checkpoint_files[0], map_location="meta", weights_only=weights_only
+    )
+  File "C:\Users\ghima\OneDrive\Documents\Desktop\]work\OPENSOURCE\voice-rag-customer-assistant\.venv\Lib\site-packages\transformers\modeling_utils.py", line 302, in load_state_dict
+    with safe_open(checkpoint_file, framework="pt") as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: The paging file is too small for this operation to complete. (os error 1455)
